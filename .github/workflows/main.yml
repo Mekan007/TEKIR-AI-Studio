@@ -49,7 +49,7 @@ jobs:
       - name: Build signed test APK
         run: |
           keytool -genkeypair -keystore "$RUNNER_TEMP/tekir.keystore" -storepass android -keypass android -alias tekir -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=TEKIR Test'
-          dotnet publish src/MobileI2VConsole/MobileI2VConsole.csproj -f net10.0-android -c Release -p:AndroidPackageFormats=apk -p:RuntimeIdentifier=android-arm64 -p:ApplicationTitle='TEKIR Offline Test' -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$RUNNER_TEMP/tekir.keystore" -p:AndroidSigningStorePass=android -p:AndroidSigningKeyAlias=tekir -p:AndroidSigningKeyPass=android
+          dotnet publish src/MobileI2VConsole/MobileI2VConsole.csproj -f net10.0-android -c Release -p:AndroidPackageFormats=apk -p:RuntimeIdentifier=android-arm64 -p:ApplicationTitle='TEKIR Offline Test' -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$RUNNER_TEMP/tekir.keystore" -p:AndroidSigningStorePass=android -p:AndroidSigningKeyAlias=tekir -p:AndroidSigningKeyPass=android -p:RunAOTCompilation=false -p:AndroidEnableProfiledAot=false
           mkdir -p output
           apk=$(find src/MobileI2VConsole/bin/Release -name '*-Signed.apk' -print -quit)
           test -n "$apk"
