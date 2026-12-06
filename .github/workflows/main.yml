@@ -43,7 +43,7 @@ jobs:
         if: inputs.bundle_models
         working-directory: scripts/convert
         run: |
-          pip install -r requirements.txt
+          pip install -r requirements.txt einops
           python convert_all.py --output ../../src/MobileI2VConsole/Resources/Raw/models/
 
       - name: Build signed test APK
