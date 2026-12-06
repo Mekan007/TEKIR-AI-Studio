@@ -1,0 +1,33 @@
+name: TEKIR AI Models
+
+on:
+  workflow_dispatch:
+
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        working-directory: scripts/convert
+        run: pip install -r requirements.txt einops
+
+      - name: Convert AI models
+        working-directory: scripts/convert
+        run: |
+          python convert_all.py --output ../../output/models/
+
+      - name: Upload AI models
+        uses: actions/upload-artifact@v4
+        with:
+          name: TEKIR-AI-Models
+          path: output/models/
+          compression-level: 0
+          if-no-files-found: error
