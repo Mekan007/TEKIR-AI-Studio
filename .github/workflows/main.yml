@@ -1,1 +1,62 @@
-build-apk.yml
+name: TEKIR Offline - Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      bundle_models:
+        description: 'ONNX modellerini APK içine ekle'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android workload
+        run: dotnet workload install maui-android
+
+      - name: Install Android dependencies
+        run: dotnet build src/MobileI2VConsole/MobileI2VConsole.csproj -t:InstallAndroidDependencies -f net10.0-android -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME" -p:AcceptAndroidSDKLicenses=True
+
+      - uses: actions/setup-python@v5
+        if: inputs.bundle_models
+        with:
+          python-version: '3.11'
+
+      - name: Convert models
+        if: inputs.bundle_models
+        working-directory: scripts/convert
+        run: |
+          pip install -r requirements.txt
+          python convert_all.py --output ../../src/MobileI2VConsole/Resources/Raw/models/
+
+      - name: Build signed test APK
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/tekir.keystore" -storepass android -keypass android -alias tekir -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=TEKIR Test'
+          dotnet publish src/MobileI2VConsole/MobileI2VConsole.csproj -f net10.0-android -c Release -p:AndroidPackageFormats=apk -p:RuntimeIdentifier=android-arm64 -p:ApplicationTitle='TEKIR Offline Test' -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$RUNNER_TEMP/tekir.keystore" -p:AndroidSigningStorePass=android -p:AndroidSigningKeyAlias=tekir -p:AndroidSigningKeyPass=android
+          mkdir -p output
+          apk=$(find src/MobileI2VConsole/bin/Release -name '*-Signed.apk' -print -quit)
+          test -n "$apk"
+          cp "$apk" output/TEKIR-Offline-Test.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TEKIR-Offline-Test
+          path: output/TEKIR-Offline-Test.apk
+          if-no-files-found: error
